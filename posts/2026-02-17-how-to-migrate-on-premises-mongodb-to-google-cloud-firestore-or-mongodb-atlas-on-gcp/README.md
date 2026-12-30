@@ -103,7 +103,7 @@ orders = db.orders.find({"status": "pending"}).sort("created_at", -1).limit(10)
 ```
 ## Option 2 - Firestore with MongoDB compatibility
 
-If you want to keep using your MongoDB code as-is, but want to move to a serverless database, Firestore's MongoDB compatible API is the lowest-friction path. Since Firestore is wire-compatible with MongoDB, all MongoDB client libraries, CLI tools like mongosh, mongoimport, mongoexport, mongorestore, mongodump and GUIs like Compass work seamlessly. Your application code stays the same, your queries stay the same, and your data model stays the same. You are just making a connection string change. Once you migrate you can use either the native APIs or MongoDB APIs because Firestore allows you to access the database using different APIs simultaneously. 
+If you want to keep using your MongoDB code as-is, but want to move to a serverless database, Firestore's MongoDB compatible API is the lowest-friction path. Since Firestore is wire-compatible with MongoDB, all MongoDB client libraries, CLI tools like mongosh, mongoimport, mongoexport, mongorestore, mongodump and GUIs like Compass work seamlessly. Firestore provides a detailed list of [supported MongoDB data types and operators](https://docs.cloud.google.com/firestore/mongodb-compatibility/docs/supported-data-types-drivers) and [compatibility assessment and data migration utilities](https://github.com/GoogleCloudPlatform/firestore-ecosystem/#firestore-ecosystem). If all MongoDB operators your application depends on are support by Firestore's MongoDB-compatible API, then your application code stays the same, your queries stay the same and your data model stays the same. You are just making a connection string change. Once you migrate you can use either the native APIs or MongoDB APIs because Firestore allows you to access the database using different APIs simultaneously. 
 
 ### Setting Up Firestore with MongoDB Compatibility
 
@@ -115,7 +115,7 @@ gcloud config set project my-gcp-project
 
 # Create a Firestore Enterprise database with MongoDB compatibility enabled
 gcloud firestore databases create \
-  --database=myapp-db \
+  --database=myapp \
   --location=nam5 \
   --edition=enterprise \
   --enable-mongodb-compatible-data-access
@@ -128,16 +128,16 @@ Before connecting to your database, create user credentials using the `gcloud fi
 ```bash
 # Create user credentials for your Firestore database
 gcloud firestore user-creds create myapp-user \
-  --database=myapp-db
+  --database=myapp
 ```
 
 This command returns details about the created credential, including a server-generated secure password in the `securePassword` field:
 
 ```yaml
 createTime: '2026-10-13T15:30:00.000000Z'
-name: projects/my-gcp-project/databases/myapp-db/userCreds/myapp-user
+name: projects/my-gcp-project/databases/myapp/userCreds/myapp-user
 resourceIdentity:
-  principal: principal://firestore.googleapis.com/projects/123456789012/name/databases/myapp-db/userCreds/myapp-user
+  principal: principal://firestore.googleapis.com/projects/123456789012/name/databases/myapp/userCreds/myapp-user
 securePassword: 'a1b2c3d4-generated-secure-password'
 state: ENABLED
 ```
@@ -153,9 +153,9 @@ PROJECT_NUMBER=$(gcloud projects describe my-gcp-project --format="value(project
 
 # Grant roles/datastore.owner scoped to the target database
 gcloud projects add-iam-policy-binding my-gcp-project \
-  --member="principal://firestore.googleapis.com/projects/${PROJECT_NUMBER}/name/databases/myapp-db/userCreds/myapp-user" \
+  --member="principal://firestore.googleapis.com/projects/${PROJECT_NUMBER}/name/databases/myapp/userCreds/myapp-user" \
   --role="roles/datastore.owner" \
-  --condition='expression=resource.name == "projects/my-gcp-project/databases/myapp-db",title=myapp-db-access'
+  --condition='expression=resource.name == "projects/my-gcp-project/databases/myapp",title=myapp-db-access'
 ```
 
 ### Getting the Connection String
@@ -165,11 +165,11 @@ Once the database and user credentials are created, use `gcloud firestore databa
 ```bash
 # Option A: Get connection string template with password-based authentication (SCRAM-SHA-256)
 gcloud firestore databases connection-string \
-  --database=myapp-db \
+  --database=myapp \
   --auth=scram-sha-256
 
 # Output returned:
-# mongodb://username:password@<database-uid>.nam5.firestore.goog:443/myapp-db?loadBalanced=true&tls=true&retryWrites=false&authMechanism=SCRAM-SHA-256
+# mongodb://username:password@<database-uid>.nam5.firestore.goog:443/myapp?loadBalanced=true&tls=true&retryWrites=false&authMechanism=SCRAM-SHA-256
 ```
 
 Substitute the `username` with `myapp-user` and `password` with the password generated from the credential creation step:
@@ -183,11 +183,11 @@ Alternatively, if connecting from Google Compute Engine, Cloud Run, or GKE, you 
 ```bash
 # Option B: Get connection string for Google Compute Engine VM / Cloud Run using IAM (OIDC)
 gcloud firestore databases connection-string \
-  --database=myapp-db \
+  --database=myapp \
   --auth=gce-vm
 
 # Connection string format returned:
-# mongodb://<database-uid>.nam5.firestore.goog:443/myapp-db?loadBalanced=true&tls=true&retryWrites=false&authMechanism=MONGODB-OIDC&authMechanismProperties=ENVIRONMENT:gcp,TOKEN_RESOURCE:FIRESTORE
+# mongodb://<database-uid>.nam5.firestore.goog:443/myapp?loadBalanced=true&tls=true&retryWrites=false&authMechanism=MONGODB-OIDC&authMechanismProperties=ENVIRONMENT:gcp,TOKEN_RESOURCE:FIRESTORE
 ```
 
 ### Migrating Data to Firestore
